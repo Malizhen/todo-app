@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 用户文档规则
+    match /users/{userId} {
+      // 只允许用户读写自己的文档
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // 用户任务集合规则
+      match /tasks/{taskId} {
+        // 读取: 只能读取自己的任务
+        allow read: if request.auth != null && request.auth.uid == userId;
+        
+        // 创建: 只能创建属于自己的任务
+        allow create: if request.auth != null 
+          && request.auth.uid == userId
+          && request.resource.data.userId == userId
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 200
+          && request.resource.data.priority in ['high', 'medium', 'low']
+          && request.resource.data.category is string
+          && request.resource.data.isCompleted is bool;
+        
+        // 更新: 只能更新自己的任务,且不能修改 userId 和 taskId
+        allow update: if request.auth != null 
+          && request.auth.uid == userId
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.taskId == resource.data.taskId;
+        
+        allow delete: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      // 用户分类集合规则
+      match /categories/{categoryId} {
+        // 读取: 只能读取自己的分类
+        allow read: if request.auth != null && request.auth.uid == userId;
+        
+        // 创建: 只能创建属于自己的分类
+        allow create: if request.auth != null 
+          && request.auth.uid == userId
+          && request.resource.data.userId == userId;
+        
+        // 更新: 只能更新自己的分类
+        allow update: if request.auth != null && request.auth.uid == userId;
+        
+        allow delete: if request.auth != null 
+          && request.auth.uid == userId
+          && resource.data.isDefault == false;
+      }
+    }
+  }
+}
+
